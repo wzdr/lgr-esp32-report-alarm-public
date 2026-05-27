@@ -1,0 +1,17 @@
+# Rust build artifacts
+/target/
+
+# ESP-IDF/embuild generated toolchain and build workspace
+/.embuild/
+
+# ESP-IDF generated local config files (if created)
+/sdkconfig
+/sdkconfig.old
+
+# Temporary editor/OS files
+.DS_Store
+*.swp
+*.swo
+
+# Logs and temporary output
+*.log

@@ -1,0 +1,139 @@
+# lgr-esp32-report-alarm
+
+## Target Switching Shortcuts
+
+This project supports both ESP32-C6 and ESP32-S3 build targets through Cargo aliases in `.cargo/config.toml`.
+
+### Aliases
+
+- `cargo c6b`: build for ESP32-C6
+- `cargo c6c`: check for ESP32-C6
+- `cargo c6r`: run/flash for ESP32-C6
+- `cargo s3b`: build for ESP32-S3
+- `cargo s3c`: check for ESP32-S3
+- `cargo s3r`: run/flash for ESP32-S3
+
+### Examples
+
+```bash
+cargo c6b
+cargo c6r
+cargo s3b
+cargo s3r
+```
+
+### Notes
+
+- Default target in `.cargo/config.toml` is currently ESP32-C6.
+- These aliases also set the matching `MCU` value expected by ESP-IDF tooling.
+- If you prefer explicit commands, keep using `scripts/cargo-esp.sh`.
+
+## Shared ESP-IDF Tools Setup (One-Time)
+
+To reuse Espressif downloads across future projects, add this to your shell profile (for example `~/.zshrc`):
+
+```bash
+export IDF_TOOLS_PATH="$HOME/.espressif"
+export SSL_CERT_FILE="$(python3 -c 'import certifi; print(certifi.where())')"
+export CARGO_HTTP_CAINFO="$SSL_CERT_FILE"
+```
+
+Then open a new terminal (or run `source ~/.zshrc`).
+
+Notes:
+
+- `IDF_TOOLS_PATH` is a shared cache and can be used by all your ESP projects.
+- If a project has stale local artifacts, remove `.embuild`, `target`, `build.log`, and `Cargo.lock` before retrying `cargo build`.
+
+## Board Variant Selection
+
+LED control is selected by one constant in `src/main.rs`:
+
+```rust
+const ACTIVE_BOARD: BoardVariant = BoardVariant::WaveshareEsp32S3Zero;
+```
+
+Change `ACTIVE_BOARD` to match your hardware:
+
+- `BoardVariant::XiaoEsp32S3`
+  - Onboard user LED on GPIO21
+  - Active-low GPIO LED driver
+- `BoardVariant::WaveshareEsp32S3Zero`
+  - Onboard WS2812 LED on GPIO21
+  - WS2812 LED driver
+- `BoardVariant::Esp32C6DevkitC1`
+  - Onboard RGB LED on GPIO8
+  - WS2812-compatible LED driver
+
+Note: the blink pattern logic is shared for all variants; only the LED driver/pin mapping changes.
+
+## ESP32-C6 Flashing Notes
+
+### Summary
+
+This project now uses a dedicated C6 runner for `cargo c6r` that flashes the
+Cargo-built ELF directly (ESP-IDF image format, explicit C6 flash options).
+
+This ensures the device boots the actual Rust app, not a generic `libespidf`
+image.
+
+### One-time Environment
+
+- Recommended port on macOS: `/dev/cu.usbserial-510`
+- Set once per shell session:
+
+```bash
+export ESPFLASH_PORT=/dev/cu.usbserial-510
+export SSL_CERT_FILE="$(python3 -c 'import certifi; print(certifi.where())')"
+```
+
+### Normal C6 Flow
+
+```bash
+cargo c6b
+cargo c6r
+```
+
+### Full Recovery (if boot issues return)
+
+```bash
+./scripts/recover_c6_flash.sh /dev/cu.usbserial-510
+```
+
+This script does:
+
+- `cargo c6b`
+- `espflash erase-flash`
+- `cargo c6r` (flash + monitor)
+
+### Bootloader Entry (if connect fails)
+
+If `espflash` cannot connect:
+
+1. Hold `BOOT`
+2. Tap `RESET`/`EN`
+3. Release `BOOT` after about 1 second
+4. Re-run the command
+
+### Known Symptoms and Meaning
+
+- `Segment 0 load address ... doesn't match data ...`
+  - Factory app image at `0x10000` is invalid for current bootloader/image format.
+  - Use the recovery script above.
+
+- `Project name: libespidf` followed by `main_task: Returned from app_main()`
+  - Device is running a generic ESP-IDF image, not this Rust firmware.
+  - Reflash with `cargo c6r` (or run recovery script).
+
+- `Detected size(8192k) larger than the size in the binary image header(2048k)`
+  - Firmware header flash size did not match hardware.
+  - Fixed by setting in `sdkconfig.defaults`:
+    - `CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y`
+    - `CONFIG_ESPTOOLPY_FLASHSIZE="8MB"`
+
+## Known Warnings
+
+- `W (...) i2c: This driver is an old driver, please migrate your application code to adapt driver/i2c_master.h`
+  - This is a legacy-driver deprecation warning from ESP-IDF.
+  - It is non-fatal and can be ignored for now in this project.
+  - Plan to migrate when updating I2C code or moving to a newer ESP-IDF release.
