@@ -6,11 +6,17 @@ build-std = ["std", "panic_abort"]
 
 [target.riscv32imac-esp-espidf]
 linker = "ldproxy"
-runner = "./scripts/espflash_c6_runner.sh"
+## origionally used a shell script (Mac only).
+## It doesn't work on Windows. Use a PowerShell script instead.
+# runner = "./scripts/espflash_c6_runner.sh"
+runner = ["pwsh", "-File", "./scripts/espflash_c6_runner.ps1"]
 
 [target.xtensa-esp32s3-espidf]
 linker = "ldproxy"
-runner = "./scripts/espflash_s3_runner.sh"
+## origionally used a shell script (Mac only).
+## It doesn't work on Windows. Use a PowerShell script instead.
+# runner = "./scripts/espflash_s3_runner.sh"
+runner = ["pwsh", "-File", "./scripts/espflash_s3_runner.ps1"]
 
 [env]
 # Default MCU. You can override per command, e.g.:

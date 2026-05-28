@@ -26,9 +26,11 @@ cargo s3r
 
 - Default target in `.cargo/config.toml` is currently ESP32-C6.
 - These aliases also set the matching `MCU` value expected by ESP-IDF tooling.
-- If you prefer explicit commands, keep using `scripts/cargo-esp.sh`.
+- If you prefer explicit commands, use `scripts/cargo-esp.sh` (macOS/Linux) or `scripts/cargo-esp.ps1` (Windows / cross-platform).
 
 ## Shared ESP-IDF Tools Setup (One-Time)
+
+### macOS / Linux
 
 To reuse Espressif downloads across future projects, add this to your shell profile (for example `~/.zshrc`):
 
@@ -39,6 +41,21 @@ export CARGO_HTTP_CAINFO="$SSL_CERT_FILE"
 ```
 
 Then open a new terminal (or run `source ~/.zshrc`).
+
+### Windows
+
+The Cargo runners use **PowerShell 7** (`pwsh`), which is required on all platforms.
+
+- **Windows 10/11**: install from the [PowerShell GitHub releases](https://github.com/PowerShell/PowerShell/releases) or via `winget install Microsoft.PowerShell`.
+- **macOS**: `brew install powershell`
+
+Set the ESP32 serial port for your session (adjust the COM port number as needed):
+
+```powershell
+$env:ESPFLASH_PORT = 'COM3'
+```
+
+To make it permanent, add the line above to your PowerShell profile (`$PROFILE`).
 
 Notes:
 
@@ -80,11 +97,18 @@ image.
 ### One-time Environment
 
 - Recommended port on macOS: `/dev/cu.usbserial-510`
+- Recommended port on Windows: `COM3` (adjust as needed)
 - Set once per shell session:
 
+**macOS / Linux (bash/zsh):**
 ```bash
 export ESPFLASH_PORT=/dev/cu.usbserial-510
 export SSL_CERT_FILE="$(python3 -c 'import certifi; print(certifi.where())')"
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:ESPFLASH_PORT = 'COM3'
 ```
 
 ### Normal C6 Flow
@@ -96,8 +120,14 @@ cargo c6r
 
 ### Full Recovery (if boot issues return)
 
+**macOS / Linux:**
 ```bash
 ./scripts/recover_c6_flash.sh /dev/cu.usbserial-510
+```
+
+**Windows (PowerShell):**
+```powershell
+pwsh -File scripts/recover_c6_flash.ps1 COM3
 ```
 
 This script does:
