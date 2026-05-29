@@ -11,7 +11,7 @@ if ($env:ESPFLASH_PORT) {
     $port = $env:ESPFLASH_PORT
 } elseif ($IsWindows) {
     # Try to find the first USB CDC/ACM COM port; fall back to COM3
-    $port = Get-WmiObject Win32_PnPEntity -Filter "Name LIKE '%(COM%'" -ErrorAction SilentlyContinue |
+    $port = Get-CimInstance Win32_PnPEntity -Filter "Name LIKE '%(COM%'" -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match 'USB|Serial|CDC' } |
         ForEach-Object { ($_.Name -replace '.*\((.+)\).*', '$1') } |
         Select-Object -First 1
