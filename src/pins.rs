@@ -7,6 +7,8 @@ pub const ALARM_PORT_PIN: i32 = 7;
 
 // Async GPIO activity monitor input set.
 pub const ASYNC_GPIO_INPUT_PINS: [u8; 6] = [1, 2, 3, 4, 5, 6];
+// Ignore transient GPIO edges right after monitor startup.
+pub const ASYNC_GPIO_STARTUP_IGNORE_MS: u64 = 500;
 
 // Board LED wiring profiles.
 pub const XIAO_ESP32S3_USER_LED_PIN: u8 = 21;

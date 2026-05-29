@@ -13,11 +13,12 @@ use blink_led::{AlarmState, BlinkLedState, LedConfig, LedDriver};
 use esp_idf_hal::gpio::{AnyInputPin, PinDriver, Pull};
 use log::{info, warn};
 use pins::{
-    ALARM_PORT_PIN, ASYNC_GPIO_INPUT_PINS, ESP32_C6_DEVKITC1_WS2812_PIN,
-    WAVESHARE_ESP32S3_ZERO_WS2812_PIN, XIAO_ESP32S3_USER_LED_PIN,
+    ALARM_PORT_PIN, ASYNC_GPIO_INPUT_PINS, ASYNC_GPIO_STARTUP_IGNORE_MS,
+    ESP32_C6_DEVKITC1_WS2812_PIN, WAVESHARE_ESP32S3_ZERO_WS2812_PIN, XIAO_ESP32S3_USER_LED_PIN,
 };
 use sensor_activities_detection::{
-    get_activity_indicator, init_sensor_activity_detection, set_activity_value_for_sensor,
+    get_activity_diagnostics, get_activity_indicator, init_sensor_activity_detection,
+    set_activity_value_for_sensor,
 };
 
 // firmware version
@@ -68,6 +69,8 @@ fn selected_led_config() -> LedConfig {
 }
 
 const ASYNC_GPIO_DEBOUNCE_TIME: Duration = Duration::from_millis(30);
+const ASYNC_GPIO_STARTUP_IGNORE_TIME: Duration =
+    Duration::from_millis(ASYNC_GPIO_STARTUP_IGNORE_MS);
 
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
@@ -159,6 +162,11 @@ fn main() -> Result<()> {
         led.set_error_state(0);
     }
 
+    info!(
+        "Initial sensor activity indicator: 0x{:02X}",
+        get_activity_indicator()
+    );
+
     blink_led::spawn_blink_task(led_config, Arc::clone(&led_state))
         .expect("LED thread spawn failed");
 
@@ -170,6 +178,7 @@ fn main() -> Result<()> {
         ASYNC_GPIO_DEBOUNCE_TIME,
     )
     .expect("Async GPIO monitor spawn failed");
+    let async_monitor_started_at = Instant::now();
 
     let mut last_siren_aux_monitor = Instant::now();
 
@@ -181,11 +190,23 @@ fn main() -> Result<()> {
         loop {
             match async_gpio_monitor.try_recv() {
                 Ok(event) => {
+                    if now.duration_since(async_monitor_started_at) < ASYNC_GPIO_STARTUP_IGNORE_TIME
+                    {
+                        info!(
+                            "GPIO{} edge ignored during startup window: level={} at {:?}",
+                            event.pin, event.is_high, event.at
+                        );
+                        continue;
+                    }
+
                     info!(
                         "GPIO{} edge: level={} at {:?}",
                         event.pin, event.is_high, event.at
                     );
-                    set_activity_value_for_sensor(event.pin);
+
+                    if event.is_high {
+                        set_activity_value_for_sensor(event.pin);
+                    }
                 }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
@@ -219,6 +240,21 @@ fn main() -> Result<()> {
                         "Sensor activity indicator: 0x{:02X}",
                         get_activity_indicator()
                     );
+                    if let Some((indicator, sensor6_counter, timer_ticks)) =
+                        get_activity_diagnostics()
+                    {
+                        info!(
+                            "Activity diagnostics: sensor6_counter={}, timer_ticks={}",
+                            sensor6_counter, timer_ticks
+                        );
+                        if indicator != get_activity_indicator() {
+                            warn!(
+                                "Activity diagnostics mismatch: indicator=0x{:02X}, direct=0x{:02X}",
+                                indicator,
+                                get_activity_indicator()
+                            );
+                        }
+                    }
                     led.set_alarm_state(AlarmState::AlarmActivated);
                 }
             }

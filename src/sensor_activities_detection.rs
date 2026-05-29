@@ -2,6 +2,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+#[cfg(feature = "activity_diagnostics")]
+use std::sync::atomic::{AtomicU32, Ordering};
+
 use log::warn;
 
 const ZERO_ACTIVITY_VALUE: u16 = 0;
@@ -84,11 +87,15 @@ impl SensorActivityState {
 /// Global sensor activity tracker (thread-safe).
 static SENSOR_ACTIVITY: once_cell::sync::Lazy<Arc<Mutex<SensorActivityState>>> =
     once_cell::sync::Lazy::new(|| Arc::new(Mutex::new(SensorActivityState::new())));
+#[cfg(feature = "activity_diagnostics")]
+static ACTIVITY_TIMER_TICKS: AtomicU32 = AtomicU32::new(0);
 
 /// Initialize the sensor activity detection system.
 /// Clears all activity values and spawns a background timer thread that decrements activity values every second.
 pub fn init_sensor_activity_detection() {
     clear_activity_values();
+    #[cfg(feature = "activity_diagnostics")]
+    ACTIVITY_TIMER_TICKS.store(0, Ordering::Relaxed);
 
     let state = Arc::clone(&*SENSOR_ACTIVITY);
 
@@ -102,6 +109,8 @@ pub fn init_sensor_activity_detection() {
                 if let Ok(mut s) = state.lock() {
                     s.decrement_activity_values_if_not_zero();
                 }
+                #[cfg(feature = "activity_diagnostics")]
+                ACTIVITY_TIMER_TICKS.fetch_add(1, Ordering::Relaxed);
             }
         })
         .expect("Failed to spawn sensor activity timer thread");
@@ -150,4 +159,22 @@ pub fn get_activity_indicator() -> u8 {
         .lock()
         .map(|state| state.sensor_activity_indicator)
         .unwrap_or(0x00)
+}
+
+/// Runtime diagnostics for validating sensor countdown behavior.
+#[cfg(feature = "activity_diagnostics")]
+pub fn get_activity_diagnostics() -> Option<(u8, u16, u32)> {
+    let (indicator, sensor6) = SENSOR_ACTIVITY
+        .lock()
+        .map(|state| (state.sensor_activity_indicator, state.sensor6_activity))
+        .unwrap_or((0x00, 0));
+
+    let timer_ticks = ACTIVITY_TIMER_TICKS.load(Ordering::Relaxed);
+    Some((indicator, sensor6, timer_ticks))
+}
+
+/// Runtime diagnostics are disabled unless the `activity_diagnostics` feature is enabled.
+#[cfg(not(feature = "activity_diagnostics"))]
+pub fn get_activity_diagnostics() -> Option<(u8, u16, u32)> {
+    None
 }

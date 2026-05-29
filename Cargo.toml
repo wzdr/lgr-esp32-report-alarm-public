@@ -18,6 +18,10 @@ esp-idf-svc = "0.52"
 futures = { version = "0.3", default-features = false, features = ["executor"] }
 once_cell = "1.19"
 
+[features]
+default = []
+activity_diagnostics = []
+
 
 [build-dependencies]
 embuild = { version = "0.33", features = ["espidf"] }
