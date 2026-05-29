@@ -22,7 +22,7 @@ use sensor_activities_detection::{
 };
 
 // firmware version
-const FIRMWARE_VERSION: &str = "1.00.00";
+const FIRMWARE_VERSION: &str = "1.00.01";
 
 const ALARM_ACTIVE_HIGH: bool = true;
 const SIREN_AUX_MONITOR_TIME: Duration = Duration::from_millis(10);
