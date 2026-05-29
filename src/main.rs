@@ -5,12 +5,17 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 mod async_gpio;
 mod blink_led;
+mod pins;
 mod sensor_activities_detection;
 
 use async_gpio::spawn_async_gpio_monitor;
 use blink_led::{AlarmState, BlinkLedState, LedConfig, LedDriver};
 use esp_idf_hal::gpio::{AnyInputPin, PinDriver, Pull};
 use log::{info, warn};
+use pins::{
+    ALARM_PORT_PIN, ASYNC_GPIO_INPUT_PINS, ESP32_C6_DEVKITC1_WS2812_PIN,
+    WAVESHARE_ESP32S3_ZERO_WS2812_PIN, XIAO_ESP32S3_USER_LED_PIN,
+};
 use sensor_activities_detection::{
     get_activity_indicator, init_sensor_activity_detection, set_activity_value_for_sensor,
 };
@@ -18,8 +23,6 @@ use sensor_activities_detection::{
 // firmware version
 const FIRMWARE_VERSION: &str = "1.00.00";
 
-const ALARM_PORT_PIN: i32 = 7; // GPIO7 is connected to the alarm system's auxiliary output. 
-// It indicates the alarm state (active/inactive) and is monitored by this firmware.
 const ALARM_ACTIVE_HIGH: bool = true;
 const SIREN_AUX_MONITOR_TIME: Duration = Duration::from_millis(10);
 
@@ -36,29 +39,34 @@ enum BoardVariant {
 //   BoardVariant::WaveshareEsp32S3Zero // Waveshare ESP32-S3-Zero (GPIO21 WS2812)
 //   BoardVariant::Esp32C6DevkitC1    // ESP32-C6-DevKitC-1 (GPIO8 WS2812-compatible RGB)
 // Select the board in use.
-const ACTIVE_BOARD: BoardVariant = BoardVariant::XiaoEsp32S3;
+const ACTIVE_BOARD: BoardVariant = BoardVariant::Esp32C6DevkitC1;
 
 fn selected_led_config() -> LedConfig {
     match ACTIVE_BOARD {
         // XIAO ESP32-S3 user LED is on GPIO21 and is active-low.
         BoardVariant::XiaoEsp32S3 => LedConfig {
-            driver: LedDriver::GpioActiveLow { pin: 21 },
+            driver: LedDriver::GpioActiveLow {
+                pin: XIAO_ESP32S3_USER_LED_PIN,
+            },
             intensity: 255,
         },
         // ESP32-S3-Zero uses onboard WS2812 on GPIO21.
         BoardVariant::WaveshareEsp32S3Zero => LedConfig {
-            driver: LedDriver::Ws2812 { pin: 21 },
+            driver: LedDriver::Ws2812 {
+                pin: WAVESHARE_ESP32S3_ZERO_WS2812_PIN,
+            },
             intensity: 10,
         },
         // ESP32-C6-DevKitC-1 uses onboard RGB LED (WS2812-compatible) on GPIO8.
         BoardVariant::Esp32C6DevkitC1 => LedConfig {
-            driver: LedDriver::Ws2812 { pin: 8 },
+            driver: LedDriver::Ws2812 {
+                pin: ESP32_C6_DEVKITC1_WS2812_PIN,
+            },
             intensity: 10,
         },
     }
 }
 
-const ASYNC_GPIO_INPUT_PINS: [u8; 6] = [1, 2, 3, 4, 5, 6];
 const ASYNC_GPIO_DEBOUNCE_TIME: Duration = Duration::from_millis(30);
 
 #[allow(dead_code)]
