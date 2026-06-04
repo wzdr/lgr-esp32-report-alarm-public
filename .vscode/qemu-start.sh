@@ -18,8 +18,9 @@ rm -f "$LOG_FILE"
 BUILD_STAMP_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 BUILD_STAMP_SHA=$(git -C "$WORKSPACE_DIR" rev-parse --short HEAD 2>/dev/null || echo "nogit")
 
-# Build Rust firmware (embuild manages the ESP-IDF toolchain automatically).
-cargo build --target xtensa-esp32s3-espidf
+# Build Rust firmware for ESP32-S3.
+# --config env.MCU="esp32s3" overrides the default MCU=esp32c6 in .cargo/config.toml.
+cargo build --target xtensa-esp32s3-espidf --config 'env.MCU="esp32s3"'
 
 # Generate merged flash image (bootloader + partition table + app).
 espflash save-image \
