@@ -1,0 +1,8 @@
+# Use this after a successful build to generate a full 4MB flash image for QEMU.
+# Use it whenever bootloader/partition/app binaries changed and you need a fresh result.bin.
+/Users/macwz/.espressif/tools/python/v6.0.1/venv/bin/python3 -m esptool --chip esp32s3 merge-bin --output result.bin --pad-to-size 4MB 0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0x10000 build/lgr-esp32-report.bin && ls -lh result.bin
+
+# Use this to start the Espressif QEMU target in debug-wait mode.
+# Use it when you want QEMU to halt at startup and wait for debugger attach.
+# `-s -S` opens the GDB stub on localhost:1234 and keeps execution stopped until continue.
+/Users/macwz/MyDocuments/RUST_Development/ESPRESSIF_QEMU/qemu/build/qemu-system-xtensa-unsigned -s -S -nographic -machine esp32s3 -drive file=/Users/macwz/MyDocuments/RUST_Development/MyRustDev_Projects/ESP32_REPORT_ALARM/lgr-esp32-report-alarm/result.bin,if=mtd,format=raw -L /Users/macwz/MyDocuments/RUST_Development/ESPRESSIF_QEMU/qemu/build/qemu-bundle/opt/homebrew/share/qemu
