@@ -101,12 +101,14 @@ image.
 - Set once per shell session:
 
 **macOS / Linux (bash/zsh):**
+
 ```bash
 export ESPFLASH_PORT=/dev/cu.usbserial-510
 export SSL_CERT_FILE="$(python3 -c 'import certifi; print(certifi.where())')"
 ```
 
 **Windows (PowerShell):**
+
 ```powershell
 $env:ESPFLASH_PORT = 'COM3'
 ```
@@ -118,14 +120,29 @@ cargo c6b
 cargo c6r
 ```
 
+### Port selection for flashing and running program
+
+(1) `espflash list-ports`
+(2) Export port definition:
+
+(a) MacOS: `export ESPFLASH_PORT=/dev/cu.usbmodem5101` (change to correct port)
+(b) Windows: `$env:ESPFLASH_PORT = 'COM6'` (change to correct port)
+
+(3) Check
+
+(a) MacOS: `echo $ESPFLASH_PORT`
+(b) Windows: `echo $env:ESPFLASH_PORT`
+
 ### Full Recovery (if boot issues return)
 
 **macOS / Linux:**
+
 ```bash
 ./scripts/recover_c6_flash.sh /dev/cu.usbserial-510
 ```
 
 **Windows (PowerShell):**
+
 ```powershell
 pwsh -File scripts/recover_c6_flash.ps1 COM3
 ```
@@ -160,6 +177,29 @@ If `espflash` cannot connect:
   - Fixed by setting in `sdkconfig.defaults`:
     - `CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y`
     - `CONFIG_ESPTOOLPY_FLASHSIZE="8MB"`
+
+## Known Limitation (ESP32-S3 QEMU)
+
+- In QEMU (`esp32s3` machine), firmware variants that pull in `esp-idf-hal::gpio` may stall during early startup before `main_task: Calling app_main()`.
+- In this state, Rust `info!` application logs do not appear because `app_main` is never reached.
+- A staged probe in a safety clone confirmed that raw `esp_idf_sys` GPIO calls can still run under QEMU, while `esp-idf-hal::gpio` usage triggers the pre-`app_main` stall in this environment.
+- This appears to be a QEMU/runtime compatibility limitation, not a confirmed hardware issue.
+
+Temporary guidance:
+
+- For real hardware, keep using the standard `esp-idf-hal` GPIO implementation.
+- For QEMU debugging on ESP32-S3, use a QEMU-only GPIO abstraction/path that avoids `esp-idf-hal::gpio` imports.
+
+QEMU compatibility mode (uses `esp_idf_sys` GPIO path for alarm/async input):
+
+```bash
+CARGO_FEATURES=qemu_gpio_compat scripts/run_qemu_s3.sh
+```
+
+Notes:
+
+- Default builds are unchanged.
+- This mode is intended for QEMU troubleshooting and is not required for hardware flashing.
 
 ## Known Warnings
 

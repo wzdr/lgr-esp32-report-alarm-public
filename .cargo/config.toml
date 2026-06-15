@@ -21,7 +21,16 @@ runner = ["pwsh", "-File", "./scripts/espflash_s3_runner.ps1"]
 [env]
 # Default MCU. You can override per command, e.g.:
 # MCU=esp32s3 CARGO_BUILD_TARGET=xtensa-esp32s3-espidf cargo build
+
+# Comment/uncomment following option (a) and (b) lines in
+# order to switch between ESP32-C6 and ESP32-S3 as the default target.
+# option (a) - ESP32-C6 as default target
 MCU = "esp32c6"
+
+# option (b) - ESP32-S3 as default target
+# MCU = "esp32s3"
+# CARGO_BUILD_TARGET = "xtensa-esp32s3-espidf"
+
 ESP_IDF_SDKCONFIG_DEFAULTS = "sdkconfig.defaults"
 
 [alias]

@@ -23,6 +23,23 @@
         "close": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "QEMU: Tail Log",
+      "type": "process",
+      "command": "/usr/bin/tail",
+      "args": [
+        "-n",
+        "200",
+        "-F",
+        "${workspaceFolder}/.vscode/qemu.log"
+      ],
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
     }
   ]
 }

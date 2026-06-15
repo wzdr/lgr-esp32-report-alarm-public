@@ -1,3 +1,7 @@
+#![no_main]
+
+use core::ffi::c_char;
+use core::fmt::Write as FmtWrite;
 use std::sync::mpsc::TryRecvError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -5,13 +9,15 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 mod async_gpio;
 mod blink_led;
+//mod gpio_input;
 mod pins;
 mod sensor_activities_detection;
 
 use async_gpio::spawn_async_gpio_monitor;
 use blink_led::{AlarmState, BlinkLedState, LedConfig, LedDriver};
+//use gpio_input::{AlarmInput, PullMode};
 use esp_idf_hal::gpio::{AnyInputPin, PinDriver, Pull};
-use log::{info, warn};
+use log::{LevelFilter, Log, Metadata, Record, info, warn};
 use pins::{
     ALARM_PORT_PIN, ASYNC_GPIO_INPUT_PINS, ASYNC_GPIO_STARTUP_IGNORE_MS,
     ESP32_C6_DEVKITC1_WS2812_PIN, WAVESHARE_ESP32S3_ZERO_WS2812_PIN, XIAO_ESP32S3_USER_LED_PIN,
@@ -23,6 +29,68 @@ use sensor_activities_detection::{
 
 // firmware version
 const FIRMWARE_VERSION: &str = "1.00.01";
+const APP_MAIN_ENTER_MSG: &[u8] = b"[LGR] app_main entered\n\0";
+const RUN_ENTER_MSG: &[u8] = b"[LGR] run entered\n\0";
+
+struct UartLogger;
+static LOGGER: UartLogger = UartLogger;
+
+struct StackBuf {
+    data: [u8; 256],
+    pos: usize,
+}
+
+impl StackBuf {
+    fn new() -> Self {
+        Self {
+            data: [0u8; 256],
+            pos: 0,
+        }
+    }
+}
+
+impl FmtWrite for StackBuf {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        for &b in s.as_bytes() {
+            if self.pos + 1 < self.data.len() {
+                self.data[self.pos] = b;
+                self.pos += 1;
+            }
+        }
+        self.data[self.pos] = 0;
+        Ok(())
+    }
+}
+
+unsafe extern "C" {
+    fn puts(s: *const c_char) -> i32;
+}
+
+impl Log for UartLogger {
+    fn enabled(&self, _: &Metadata) -> bool {
+        true
+    }
+
+    fn flush(&self) {}
+
+    fn log(&self, record: &Record) {
+        let mut buf = StackBuf::new();
+        let level = match record.level() {
+            log::Level::Error => 'E',
+            log::Level::Warn => 'W',
+            log::Level::Info => 'I',
+            log::Level::Debug => 'D',
+            log::Level::Trace => 'V',
+        };
+        let _ = write!(buf, "{} ({}) {}", level, record.target(), record.args());
+        unsafe { puts(buf.data.as_ptr() as *const c_char) };
+    }
+}
+
+fn init_uart_logger() {
+    let _ = log::set_logger(&LOGGER);
+    log::set_max_level(LevelFilter::Info);
+}
 
 const ALARM_ACTIVE_HIGH: bool = true;
 const SIREN_AUX_MONITOR_TIME: Duration = Duration::from_millis(10);
@@ -121,9 +189,10 @@ fn alarm_state_label(alarm_state: u8) -> &'static str {
     }
 }
 
-fn main() -> Result<()> {
+fn run() -> Result<()> {
+    unsafe { puts(RUN_ENTER_MSG.as_ptr() as *const c_char) };
     esp_idf_sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
+    init_uart_logger();
     info!("App booting");
     info!("Firmware version: {}", FIRMWARE_VERSION);
 
@@ -133,6 +202,7 @@ fn main() -> Result<()> {
         ACTIVE_BOARD, led_config
     );
 
+    // let alarm_pin = AlarmInput::new(ALARM_PORT_PIN as u8, selected_pull())?;
     let alarm_pin = PinDriver::input(
         unsafe {
             // Safe if ALARM_PORT_PIN is valid and uniquely owned by this driver.
@@ -260,4 +330,10 @@ fn main() -> Result<()> {
             }
         }
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn app_main() {
+    unsafe { puts(APP_MAIN_ENTER_MSG.as_ptr() as *const c_char) };
+    run().expect("Fatal application error");
 }

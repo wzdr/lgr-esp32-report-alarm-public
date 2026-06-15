@@ -2,12 +2,15 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::Result;
+#[cfg(not(feature = "qemu_gpio_compat"))]
 use esp_idf_hal::gpio::{AnyOutputPin, Output, PinDriver};
+#[cfg(not(feature = "qemu_gpio_compat"))]
 use esp_idf_hal::rmt::{
     PinState, Pulse, PulseTicks, Symbol, TxChannelDriver,
     config::{TransmitConfig, TxChannelConfig},
     encoder::CopyEncoder,
 };
+#[cfg(not(feature = "qemu_gpio_compat"))]
 use esp_idf_hal::units::MegaHertz;
 
 pub const LED_1_ON_MS: u32 = 150;
@@ -130,6 +133,7 @@ impl BlinkLedState {
 
 /// Write a single WS2812 RGB pixel via RMT.
 /// Channel resolution is 80 MHz (1 tick = 12.5 ns).
+#[cfg(not(feature = "qemu_gpio_compat"))]
 fn ws2812_write_pixel(tx: &mut TxChannelDriver<'_>, r: u8, g: u8, b: u8) -> Result<()> {
     const T0H: u16 = 32; // ~400 ns
     const T0L: u16 = 68; // ~850 ns
@@ -153,6 +157,7 @@ fn ws2812_write_pixel(tx: &mut TxChannelDriver<'_>, r: u8, g: u8, b: u8) -> Resu
     Ok(())
 }
 
+#[cfg(not(feature = "qemu_gpio_compat"))]
 pub fn spawn_blink_task(
     led_config: LedConfig,
     led_state: Arc<Mutex<BlinkLedState>>,
@@ -244,4 +249,22 @@ pub fn spawn_blink_task(
                 std::thread::sleep(Duration::from_millis(pattern.pause_ms as u64));
             }
         })
+}
+
+#[cfg(feature = "qemu_gpio_compat")]
+pub fn spawn_blink_task(
+    _led_config: LedConfig,
+    led_state: Arc<Mutex<BlinkLedState>>,
+) -> std::io::Result<std::thread::JoinHandle<()>> {
+    std::thread::Builder::new().stack_size(8192).spawn(move || {
+        loop {
+            let blink_code = {
+                let s = led_state.lock().expect("LED state mutex poisoned");
+                s.blink_count()
+            };
+
+            let pattern = resolve_blink_pattern(blink_code);
+            std::thread::sleep(Duration::from_millis(pattern.pause_ms as u64));
+        }
+    })
 }

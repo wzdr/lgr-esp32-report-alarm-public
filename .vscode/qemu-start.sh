@@ -96,6 +96,7 @@ while [ "$i" -lt 50 ]; do
 
   LISTENER_PID=$(lsof -nP -t -iTCP:1234 -sTCP:LISTEN 2>/dev/null | head -n 1 || true)
   if [ -n "$LISTENER_PID" ] && [ "$LISTENER_PID" = "$QEMU_PID" ]; then
+    echo "QEMU started (PID $QEMU_PID). Runtime output is written to: $LOG_FILE"
     exit 0
   fi
 
