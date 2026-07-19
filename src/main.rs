@@ -24,7 +24,7 @@ use sensor_activities_detection::{
 };
 
 // firmware version
-const FIRMWARE_VERSION: &str = "1.00.01";
+const FIRMWARE_VERSION: &str = "1.00.02";
 
 const ALARM_ACTIVE_HIGH: bool = true;
 const SIREN_AUX_MONITOR_TIME: Duration = Duration::from_millis(10);
@@ -42,7 +42,7 @@ enum BoardVariant {
 //   BoardVariant::WaveshareEsp32S3Zero // Waveshare ESP32-S3-Zero (GPIO21 WS2812)
 //   BoardVariant::Esp32C6DevkitC1    // ESP32-C6-DevKitC-1 (GPIO8 WS2812-compatible RGB)
 // Select the board in use.
-const ACTIVE_BOARD: BoardVariant = BoardVariant::Esp32C6DevkitC1;
+const ACTIVE_BOARD: BoardVariant = BoardVariant::XiaoEsp32S3;
 
 fn selected_led_config() -> LedConfig {
     match ACTIVE_BOARD {
