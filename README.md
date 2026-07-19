@@ -204,6 +204,7 @@ Notes:
 ## Known Warnings
 
 - `W (...) i2c: This driver is an old driver, please migrate your application code to adapt driver/i2c_master.h`
-  - This is a legacy-driver deprecation warning from ESP-IDF.
-  - It is non-fatal and can be ignored for now in this project.
-  - Plan to migrate when updating I2C code or moving to a newer ESP-IDF release.
+  - This warning is emitted by ESP-IDF itself (`components/driver/i2c/i2c.c`) during startup.
+  - Current app code in this repository does not call legacy I2C APIs directly.
+  - It is non-fatal and does not block startup or GPIO monitoring.
+  - Treat as informational for now; revisit when upgrading ESP-IDF/esp-idf-hal to versions that fully transition off legacy driver paths.
