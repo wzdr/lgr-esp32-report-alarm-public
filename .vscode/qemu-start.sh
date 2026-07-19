@@ -20,7 +20,11 @@ BUILD_STAMP_SHA=$(git -C "$WORKSPACE_DIR" rev-parse --short HEAD 2>/dev/null || 
 
 # Build Rust firmware for ESP32-S3.
 # --config env.MCU="esp32s3" overrides the default MCU=esp32c6 in .cargo/config.toml.
-cargo build --target xtensa-esp32s3-espidf --config 'env.MCU="esp32s3"'
+# --config env.ESP_IDF_SDKCONFIG_DEFAULTS selects QEMU-friendly startup defaults.
+cargo build \
+  --target xtensa-esp32s3-espidf \
+  --config 'env.MCU="esp32s3"' \
+  --config 'env.ESP_IDF_SDKCONFIG_DEFAULTS="sdkconfig.qemu.defaults"'
 
 # Generate merged flash image (bootloader + partition table + app).
 espflash save-image \
