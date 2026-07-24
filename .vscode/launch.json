@@ -2,12 +2,12 @@
   "version": "0.2.0",
   "compounds": [
     {
-      "name": "Debug: QEMU + Tail Log",
+      "name": "Debug: QEMU + Tail Log (ESP32-S3)",
       "configurations": [
         "QEMU: Tail Log (terminal)",
-        "Debug: QEMU"
+        "Debug: QEMU (Attach Only, ESP32-S3)"
       ],
-      "stopAll": true
+      "stopAll": false
     }
   ],
   "configurations": [
@@ -21,33 +21,41 @@
     {
       "type": "cppdbg",
       "request": "launch",
-      "name": "Debug: QEMU",
+      "name": "Debug: QEMU (Attach Only, ESP32-S3)",
       "program": "${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm",
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "/Users/macwz/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb",
-      "miDebuggerServerAddress": "127.0.0.1:1234",
-      "stopAtConnect": false,
-      "preLaunchTask": "QEMU: Start",
-      "postDebugTask": "QEMU: Stop",
+      "miDebuggerServerAddress": "127.0.0.1:3334",
+      "stopAtConnect": true,
+      "preLaunchTask": "QEMU: Start (ESP32-S3)",
       "hardwareBreakpoints": {
         "require": false,
         "limit": 10
       },
       "setupCommands": [
-        { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
-        { "text": "set breakpoint pending on" },
-        { "text": "set breakpoint always-inserted on" },
-        { "text": "break src/main.rs:125" },
-        { "text": "break src/main.rs:130" },
-        { "text": "break src/main.rs:136" }
+        {
+          "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm"
+        },
+        {
+          "text": "set remotetimeout 20"
+        },
+        {
+          "text": "set breakpoint pending on"
+        },
+        {
+          "text": "set breakpoint always-inserted on"
+        },
+        {
+          "text": "break app_main"
+        },
+        {
+          "text": "break lgr_esp32_report_alarm::main"
+        },
+        {
+          "text": "set remote kill-packet off"
+        }
       ],
-      "logging": {
-        "engineLogging": true,
-        "trace": true,
-        "traceResponse": true
-      },
       "externalConsole": false,
       "stopAtEntry": false,
       "launchCompleteCommand": "None"
@@ -55,64 +63,51 @@
     {
       "type": "cppdbg",
       "request": "launch",
-      "name": "Attach to QEMU (gdb)",
+      "name": "Debug: QEMU (Fast Attach, ESP32-S3)",
       "program": "${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm",
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "/Users/macwz/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb",
-      "miDebuggerServerAddress": "127.0.0.1:1234",
-      "stopAtConnect": true,
+      "miDebuggerServerAddress": "127.0.0.1:3334",
+      "stopAtConnect": false,
+      "preLaunchTask": "QEMU: Start (ESP32-S3)",
       "hardwareBreakpoints": {
         "require": false,
         "limit": 10
       },
       "setupCommands": [
-        { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
-        { "text": "set breakpoint pending on" },
-        { "text": "set breakpoint always-inserted on" },
-        { "text": "break src/main.rs:125" },
-        { "text": "break src/main.rs:130" },
-        { "text": "break src/main.rs:136" }
+        {
+          "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm"
+        },
+        {
+          "text": "set remotetimeout 20"
+        },
+        {
+          "text": "set breakpoint pending on"
+        },
+        {
+          "text": "set breakpoint always-inserted on"
+        },
+        {
+          "text": "set remote kill-packet off"
+        }
       ],
-      "logging": {
-        "engineLogging": true,
-        "trace": true,
-        "traceResponse": true
-      },
       "externalConsole": false,
       "stopAtEntry": false,
       "launchCompleteCommand": "None"
     }
-    ,
+  ]
+}
+{
+  "version": "0.2.0",
+  "configurations": [
     {
-      "type": "cppdbg",
+      "name": "C/C++ Runner: Debug Session",
+      "type": "lldb",
       "request": "launch",
-      "name": "Attach to QEMU (no-stop)",
-      "program": "${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm",
-      "cwd": "${workspaceFolder}",
-      "MIMode": "gdb",
-      "miDebuggerPath": "/Users/macwz/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb",
-      "miDebuggerServerAddress": "127.0.0.1:1234",
-      "stopAtConnect": false,
-      "hardwareBreakpoints": {
-        "require": false,
-        "limit": 10
-      },
-      "setupCommands": [
-        { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
-        { "text": "set breakpoint pending on" },
-        { "text": "set breakpoint always-inserted on" }
-      ],
-      "logging": {
-        "engineLogging": true,
-        "trace": true,
-        "traceResponse": true
-      },
-      "externalConsole": false,
-      "stopAtEntry": false,
-      "launchCompleteCommand": "None"
+      "args": [],
+      "cwd": "/Users/macwz/.espressif/esp-idf/v5.2.3/components/esp_system/port",
+      "program": "/Users/macwz/.espressif/esp-idf/v5.2.3/components/esp_system/port/build/Debug/outDebug"
     }
   ]
 }

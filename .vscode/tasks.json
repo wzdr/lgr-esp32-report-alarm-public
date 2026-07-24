@@ -8,6 +8,27 @@
       "args": [
         "${workspaceFolder}/.vscode/qemu-start.sh"
       ],
+      "options": {
+        "env": {
+          "QEMU_MCU": "esp32s3",
+          "ESP_IDF_TOOLS_INSTALL_DIR": "global"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "QEMU: Start (ESP32-S3)",
+      "type": "process",
+      "command": "/bin/sh",
+      "args": [
+        "${workspaceFolder}/.vscode/qemu-start.sh"
+      ],
+      "options": {
+        "env": {
+          "QEMU_MCU": "esp32s3",
+          "ESP_IDF_TOOLS_INSTALL_DIR": "global"
+        }
+      },
       "problemMatcher": []
     },
     {

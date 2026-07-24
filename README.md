@@ -201,6 +201,14 @@ Notes:
 - Default builds are unchanged.
 - This mode is intended for QEMU troubleshooting and is not required for hardware flashing.
 
+### QEMU Startup Fix
+
+If you want the full startup-debugging postmortem and the workaround that was needed to reach `app_main()` and Rust `main()`, see [docs/qemu-startup-fix.md](docs/qemu-startup-fix.md).
+
+### Reusing QEMU Debug Setup in Other Projects
+
+If you want to apply a similar QEMU + VS Code + GDB setup in another Rust project, see [docs/qemu-debug-reuse-guide.md](docs/qemu-debug-reuse-guide.md).
+
 ## Known Warnings
 
 - `W (...) i2c: This driver is an old driver, please migrate your application code to adapt driver/i2c_master.h`

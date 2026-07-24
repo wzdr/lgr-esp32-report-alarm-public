@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+TRACE_FILE="$SCRIPT_DIR/gdb-wrapper.log"
+WORKSPACE_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+
+if [ -z "${HOME:-}" ]; then
+  HOME="$(eval echo ~$(whoami) 2>/dev/null || printf '%s' "$PWD")"
+fi
+export HOME
+
+if [ -f "$HOME/export-esp.sh" ]; then
+  # shellcheck disable=SC1090
+  . "$HOME/export-esp.sh"
+fi
+
+if [ -z "${IDF_TOOLS_PATH:-}" ]; then
+  IDF_TOOLS_PATH="$HOME/.espressif"
+fi
+export IDF_TOOLS_PATH
+
+{
+  echo "=== esp32s3 gdb wrapper ==="
+  echo "pwd=$PWD"
+  echo "home=$HOME"
+  echo "idf_tools_path=$IDF_TOOLS_PATH"
+} > "$TRACE_FILE"
+
+for gdb in \
+  "$HOME/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb" \
+  "$HOME/.espressif/tools/xtensa-esp-elf-gdb/14.2_20240403/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb" \
+  "$HOME/.espressif/tools/xtensa-esp-elf-gdb/11.2_20220823/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb" \
+  "$IDF_TOOLS_PATH/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb" \
+  "$IDF_TOOLS_PATH/tools/xtensa-esp-elf-gdb/14.2_20240403/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb" \
+  "$IDF_TOOLS_PATH/tools/xtensa-esp-elf-gdb/11.2_20220823/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb"
+do
+  if [ -x "$gdb" ]; then
+    echo "selected=$gdb" >> "$TRACE_FILE"
+    exec "$gdb" "$@"
+  fi
+done
+
+for root in "$IDF_TOOLS_PATH" "$IDF_TOOLS_PATH/tools" "$HOME/.espressif" "$HOME/.espressif/tools"; do
+  [ -d "$root" ] || continue
+  found_gdb=$(find "$root" -type f -name 'xtensa-esp32s3-elf-gdb' 2>/dev/null | sort | tail -n1 || true)
+  if [ -n "$found_gdb" ] && [ -x "$found_gdb" ]; then
+    echo "selected=$found_gdb" >> "$TRACE_FILE"
+    exec "$found_gdb" "$@"
+  fi
+done
+
+if command -v xtensa-esp32s3-elf-gdb >/dev/null 2>&1; then
+  selected=$(command -v xtensa-esp32s3-elf-gdb)
+  echo "selected=$selected" >> "$TRACE_FILE"
+  exec "$selected" "$@"
+fi
+
+echo "selected=<none>" >> "$TRACE_FILE"
+echo "xtensa-esp32s3-elf-gdb not found. Install ESP-IDF tools or run espup setup." >&2
+exit 127
