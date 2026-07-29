@@ -312,7 +312,9 @@ while [ "$i" -lt 50 ]; do
 
   LISTENER_PID=$(lsof -nP -t -iTCP:"$GDB_PORT" -sTCP:LISTEN 2>/dev/null | head -n1 || true)
   if [ -n "$LISTENER_PID" ] && [ "$LISTENER_PID" = "$QEMU_PID" ]; then
-    echo "QEMU started (PID $QEMU_PID) with GDB stub on port $GDB_PORT. Runtime output is written to: $LOG_FILE"
+    echo "QEMU started (PID $QEMU_PID) with GDB stub on port $GDB_PORT."
+    echo "Runtime output is written to: \".vscode/qemu.log\"."
+    echo "To monitor the log file in real-time, enter: 'tail -f .vscode/qemu.log' in another terminal.\n"
     exit 0
   fi
 
