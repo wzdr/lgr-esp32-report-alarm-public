@@ -34,27 +34,13 @@
         "limit": 10
       },
       "setupCommands": [
-        {
-          "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm"
-        },
-        {
-          "text": "set remotetimeout 20"
-        },
-        {
-          "text": "set breakpoint pending on"
-        },
-        {
-          "text": "set breakpoint always-inserted on"
-        },
-        {
-          "text": "break app_main"
-        },
-        {
-          "text": "break lgr_esp32_report_alarm::main"
-        },
-        {
-          "text": "set remote kill-packet off"
-        }
+        { "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm" },
+        { "text": "set remotetimeout 20" },
+        { "text": "set breakpoint pending on" },
+        { "text": "set breakpoint always-inserted on" },
+        { "text": "break app_main" },
+        { "text": "break lgr_esp32_report_alarm::main" },
+        { "text": "set remote kill-packet off" }
       ],
       "externalConsole": false,
       "stopAtEntry": false,
@@ -76,21 +62,11 @@
         "limit": 10
       },
       "setupCommands": [
-        {
-          "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm"
-        },
-        {
-          "text": "set remotetimeout 20"
-        },
-        {
-          "text": "set breakpoint pending on"
-        },
-        {
-          "text": "set breakpoint always-inserted on"
-        },
-        {
-          "text": "set remote kill-packet off"
-        }
+        { "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm" },
+        { "text": "set remotetimeout 20" },
+        { "text": "set breakpoint pending on" },
+        { "text": "set breakpoint always-inserted on" },
+        { "text": "set remote kill-packet off"}
       ],
       "externalConsole": false,
       "stopAtEntry": false,
