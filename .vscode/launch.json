@@ -36,7 +36,6 @@
       },
       "setupCommands": [
         { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
         { "text": "set breakpoint pending on" },
         { "text": "set breakpoint always-inserted on" },
         { "text": "break src/main.rs:125" },
@@ -68,7 +67,6 @@
       },
       "setupCommands": [
         { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
         { "text": "set breakpoint pending on" },
         { "text": "set breakpoint always-inserted on" },
         { "text": "break src/main.rs:125" },
@@ -101,7 +99,6 @@
       },
       "setupCommands": [
         { "text": "set remotetimeout 20" },
-        { "text": "set architecture xtensa" },
         { "text": "set breakpoint pending on" },
         { "text": "set breakpoint always-inserted on" }
       ],
