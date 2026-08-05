@@ -32,6 +32,39 @@
       "problemMatcher": []
     },
     {
+      "label": "QEMU: Start (ESP32-S3 + GPIO Script Sample)",
+      "type": "process",
+      "command": "/bin/sh",
+      "args": [
+        "${workspaceFolder}/.vscode/qemu-start.sh"
+      ],
+      "options": {
+        "env": {
+          "QEMU_MCU": "esp32s3",
+          "ESP_IDF_TOOLS_INSTALL_DIR": "global",
+          "QEMU_CARGO_FEATURES": "qemu_gpio_compat",
+          "QEMU_GPIO_SCRIPT_FILE": "${workspaceFolder}/sample_qemu_gpio_events.txt"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "QEMU: Start (ESP32-S3 + GPIO Script Custom)",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/scripts/qemu_start_with_gpio_choice.sh",
+        "${input:qemuGpioScriptChoice}"
+      ],
+      "options": {
+        "env": {
+          "QEMU_MCU": "esp32s3",
+          "ESP_IDF_TOOLS_INSTALL_DIR": "global"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "QEMU: Stop",
       "type": "process",
       "command": "/bin/sh",
@@ -61,6 +94,54 @@
         "panel": "dedicated"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "QEMU: Start (Logged)",
+      "type": "process",
+      "command": "/bin/sh",
+      "args": [
+        "${workspaceFolder}/scripts/run_qemu_s3_logged.sh"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "QEMU: Start (Logged + GPIO Script Prompt)",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": [
+        "${workspaceFolder}/scripts/run_qemu_s3_logged_prompt.sh"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "qemuGpioScriptChoice",
+      "type": "pickString",
+      "description": "Select GPIO script source",
+      "options": [
+        {
+          "label": "Use sample gpio event file",
+          "value": "__sample__"
+        },
+        {
+          "label": "Use /tmp/qemu_gpio_events.txt",
+          "value": "/tmp/qemu_gpio_events.txt"
+        },
+        {
+          "label": "Enter custom path (prompt in terminal)",
+          "value": "__prompt__"
+        }
+      ],
+      "default": "__sample__"
     }
   ]
 }

@@ -5,14 +5,13 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 mod async_gpio;
 mod blink_led;
-//mod gpio_input;
+mod gpio_input;
 mod pins;
 mod sensor_activities_detection;
 
 use async_gpio::spawn_async_gpio_monitor;
 use blink_led::{AlarmState, BlinkLedState, LedConfig, LedDriver};
-//use gpio_input::{AlarmInput, PullMode};
-use esp_idf_hal::gpio::{AnyInputPin, PinDriver, Pull};
+use gpio_input::{AlarmInput, PullMode};
 use log::{info, warn};
 use pins::{
     ALARM_PORT_PIN, ASYNC_GPIO_INPUT_PINS, ASYNC_GPIO_STARTUP_IGNORE_MS,
@@ -97,11 +96,11 @@ impl AppState {
     }
 }
 
-fn selected_pull() -> Pull {
+fn selected_pull() -> PullMode {
     match ALARM_INPUT_PULL {
-        AlarmInputPull::None => Pull::Floating,
-        AlarmInputPull::Up => Pull::Up,
-        AlarmInputPull::Down => Pull::Down,
+        AlarmInputPull::None => PullMode::Floating,
+        AlarmInputPull::Up => PullMode::Up,
+        AlarmInputPull::Down => PullMode::Down,
     }
 }
 
@@ -135,14 +134,7 @@ fn main() -> Result<()> {
         ACTIVE_BOARD, led_config
     );
 
-    // let alarm_pin = AlarmInput::new(ALARM_PORT_PIN as u8, selected_pull())?;
-    let alarm_pin = PinDriver::input(
-        unsafe {
-            // Safe if ALARM_PORT_PIN is valid and uniquely owned by this driver.
-            AnyInputPin::steal(ALARM_PORT_PIN as u8)
-        },
-        selected_pull(),
-    )?;
+    let mut alarm_pin = AlarmInput::new(ALARM_PORT_PIN as u8, selected_pull())?;
 
     let initial_alarm = alarm_state_from_pin(alarm_pin.is_high());
     info!(
@@ -177,7 +169,7 @@ fn main() -> Result<()> {
 
     let async_gpio_monitor = spawn_async_gpio_monitor(
         ASYNC_GPIO_INPUT_PINS.to_vec(),
-        Pull::Down,
+        PullMode::Down,
         ASYNC_GPIO_DEBOUNCE_TIME,
     )
     .expect("Async GPIO monitor spawn failed");
@@ -234,7 +226,11 @@ fn main() -> Result<()> {
             }
 
             if alarm_changed {
-                info!("Alarm state changed to {}", alarm_state_label(pin_state));
+                info!(
+                    "Alarm state changed to {} at {:?}",
+                    alarm_state_label(pin_state),
+                    now
+                );
                 let mut led = led_state.lock().expect("LED state mutex poisoned");
                 if pin_state == 0 {
                     led.set_alarm_state(AlarmState::NoAlarm);

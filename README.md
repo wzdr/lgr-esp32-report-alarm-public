@@ -9,9 +9,14 @@ This project supports both ESP32-C6 and ESP32-S3 build targets through Cargo ali
 - `cargo c6b`: build for ESP32-C6
 - `cargo c6c`: check for ESP32-C6
 - `cargo c6r`: run/flash for ESP32-C6
-- `cargo s3b`: build for ESP32-S3
-- `cargo s3c`: check for ESP32-S3
-- `cargo s3r`: run/flash for ESP32-S3
+- `cargo s3b`: build for ESP32-S3 with the default hardware settings
+- `cargo s3c`: check for ESP32-S3 with the default hardware settings
+- `cargo s3r`: run/flash for ESP32-S3 with the default hardware settings
+- `cargo s3hb`: explicit ESP32-S3 hardware build
+- `cargo s3hc`: explicit ESP32-S3 hardware check
+- `cargo s3hr`: explicit ESP32-S3 hardware run/flash
+- `cargo s3qb`: ESP32-S3 QEMU compatibility build
+- `cargo s3qc`: ESP32-S3 QEMU compatibility check
 
 ### Examples
 
@@ -20,12 +25,15 @@ cargo c6b
 cargo c6r
 cargo s3b
 cargo s3r
+cargo s3qb
 ```
 
 ### Notes
 
-- Default target in `.cargo/config.toml` is currently ESP32-C6.
+- Default target in `.cargo/config.toml` is currently ESP32-S3.
 - These aliases also set the matching `MCU` value expected by ESP-IDF tooling.
+- The `s3q*` aliases also select `sdkconfig.qemu.defaults` and enable the `qemu_gpio_compat` feature.
+- Full QEMU launch still goes through the helper scripts because `cargo run` for the ESP32-S3 target is wired to the hardware flashing runner.
 - If you prefer explicit commands, use `scripts/cargo-esp.sh` (macOS/Linux) or `scripts/cargo-esp.ps1` (Windows / cross-platform).
 
 ## Shared ESP-IDF Tools Setup (One-Time)
@@ -192,12 +200,115 @@ Temporary guidance:
 
 QEMU compatibility mode (uses `esp_idf_sys` GPIO path for alarm/async input):
 
+Recommended command (logged + scripted input):
+
 ```bash
+scripts/run_qemu_s3_with_gpio_script.sh /tmp/qemu_gpio_events.txt
+```
+
+This helper uses the logged runner automatically and writes a timestamped QEMU
+log on every launch.
+
+If you want the logged runner directly:
+
+```bash
+scripts/run_qemu_s3_logged.sh /tmp/qemu_gpio_events.txt
+```
+
+For an interactive prompt that avoids hardcoded paths:
+
+```bash
+scripts/run_qemu_s3_logged_prompt.sh
+```
+
+Prompt options include:
+
+- Use sample gpio event file
+- Enter custom gpio script path
+- Run without gpio script
+
+The log is saved under:
+
+`.vscode/qemu-runs/qemu-s3-<UTC timestamp>.log`
+
+Sample gpio event file in the repo:
+
+`sample_qemu_gpio_events.txt`
+
+### QEMU Scripted GPIO Input Simulation
+
+When running with `qemu_gpio_compat`, you can inject GPIO level changes from a timeline script.
+
+Supported script event format:
+
+`<time> <unit> Gpio(<pin>) <HIGH|LOW>`
+
+Examples:
+
+- `2 s Gpio(1) HIGH`
+- `5 s Gpio(1) LOW`
+- `8 s Gpio(3) HIGH`
+- `12 s Gpio(7) HIGH`
+- `18 s Gpio(7) LOW`
+- `20 s Gpio(3) LOW`
+
+Script file (comma-separated and/or one event per line):
+
+```bash
+cat > /tmp/qemu_gpio_events.txt <<'EOF'
+2 s Gpio(1) HIGH,
+5 s Gpio(1) LOW,
+8 s Gpio(3) HIGH,
+12 s Gpio(7) HIGH,
+18 s Gpio(7) LOW,
+20 s Gpio(3) LOW
+EOF
+
+export QEMU_GPIO_SCRIPT_FILE=/tmp/qemu_gpio_events.txt
 CARGO_FEATURES=qemu_gpio_compat scripts/run_qemu_s3.sh
+```
+
+Logged one-command helper (recommended):
+
+```bash
+scripts/run_qemu_s3_with_gpio_script.sh /tmp/qemu_gpio_events.txt
+```
+
+The helper script automatically enables `qemu_gpio_compat`, embeds your script
+at build time, and runs the logged QEMU launcher.
+
+`scripts/run_qemu_s3_with_gpio_script.sh` delegates to `scripts/run_qemu_s3_logged.sh`,
+so each run is also saved under `.vscode/qemu-runs/`.
+
+After quitting QEMU (`Ctrl+A`, then `X`), you can verify/cleanup leftovers with:
+
+```bash
+scripts/qemu_ensure_stopped.sh
+```
+
+Check-only mode (no kill):
+
+```bash
+scripts/qemu_ensure_stopped.sh --check-only
+```
+
+To monitor the workspace QEMU runtime log without typing `tail` flags:
+
+```bash
+scripts/qemu_tail_log.sh
+```
+
+Optional line count:
+
+```bash
+scripts/qemu_tail_log.sh 400
 ```
 
 Notes:
 
+- Supported units: `s`, `sec`, `second(s)`, `ms`, `millisecond(s)`.
+- GPIO states are case-insensitive (`HIGH`/`LOW` or `1`/`0`).
+- If no script is provided, simulated inputs stay LOW.
 - Default builds are unchanged.
 - This mode is intended for QEMU troubleshooting and is not required for hardware flashing.
 

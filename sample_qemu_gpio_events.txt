@@ -1,0 +1,6 @@
+2 s Gpio(1) HIGH,
+5 s Gpio(1) LOW,
+8 s Gpio(3) HIGH,
+12 s Gpio(7) HIGH,
+18 s Gpio(7) LOW,
+20 s Gpio(3) LOW
