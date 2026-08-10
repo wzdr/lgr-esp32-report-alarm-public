@@ -1,5 +1,27 @@
 # lgr-esp32-report-alarm
 
+## Purpose
+
+`lgr-esp32-report-alarm` is part of the Let's Get Rusty (LGR) bootcamp. The ESP32 firmware monitors alarm and sensor inputs so it can report which sensors were active when an alarm activation occurs.
+
+## Key Points
+
+### 1) Inputs are constantly monitored
+
+A maximum of six sensor inputs and one alarm input are constantly monitored.
+
+### 2) The sensor events monitoring timeframe is 60 seconds
+
+Whenever a sensor input event happens, the program remembers it for 60 seconds. Earlier events age out automatically.
+
+### 3) Whenever an alarm activation occurs, all sensor input states will be captured
+
+Each sensor input state is reflected in `SensorActivityState`.
+
+## Design Notes
+
+See [DESIGN.md](DESIGN.md) for the high-level architecture, data model, behavior, and line-level code references for the GPIO abstraction, QEMU compatibility mode, and LED blink patterns.
+
 ## Target Switching Shortcuts
 
 This project supports both ESP32-C6 and ESP32-S3 build targets through Cargo aliases in `.cargo/config.toml`.
@@ -75,7 +97,7 @@ Notes:
 LED control is selected by one constant in `src/main.rs`:
 
 ```rust
-const ACTIVE_BOARD: BoardVariant = BoardVariant::WaveshareEsp32S3Zero;
+const ACTIVE_BOARD: BoardVariant = BoardVariant::XiaoEsp32S3;
 ```
 
 Change `ACTIVE_BOARD` to match your hardware:
