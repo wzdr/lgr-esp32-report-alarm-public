@@ -28,6 +28,9 @@ impl GpioState {
 pub trait GpioInput {
     fn pin(&self) -> u8;
     fn wait_for_change(&mut self) -> Result<GpioState>;
+    fn take_last_simulated_offset(&mut self) -> Option<std::time::Duration> {
+        None
+    }
 }
 
 #[cfg(not(feature = "qemu_gpio_compat"))]
@@ -101,6 +104,7 @@ mod qemu_impl {
 
     const DEFAULT_WAIT_IDLE_SLEEP: Duration = Duration::from_millis(100);
     const MAX_NEXT_EVENT_SLEEP: Duration = Duration::from_millis(50);
+    const SCRIPT_END_SENTINEL_PIN: u8 = 255;
 
     #[derive(Debug, Clone, Copy)]
     struct ParsedScriptEvent {
@@ -112,6 +116,7 @@ mod qemu_impl {
     #[derive(Debug, Clone, Copy)]
     struct PinScriptEvent {
         at: Instant,
+        offset: Duration,
         state: GpioState,
     }
 
@@ -128,6 +133,7 @@ mod qemu_impl {
         events: Vec<PinScriptEvent>,
         next_index: usize,
         current_state: GpioState,
+        last_emitted_offset: Option<Duration>,
     }
 
     impl AlarmInput {
@@ -151,6 +157,7 @@ mod qemu_impl {
                 events,
                 next_index: 0,
                 current_state: GpioState::Low,
+                last_emitted_offset: None,
             })
         }
 
@@ -197,6 +204,7 @@ mod qemu_impl {
                 self.next_index += 1;
                 if next.state != self.current_state {
                     self.current_state = next.state;
+                    self.last_emitted_offset = Some(next.offset);
                     changed = Some(self.current_state);
                 }
             }
@@ -212,6 +220,10 @@ mod qemu_impl {
 
         fn wait_for_change(&mut self) -> Result<GpioState> {
             self.wait_for_change()
+        }
+
+        fn take_last_simulated_offset(&mut self) -> Option<Duration> {
+            self.last_emitted_offset.take()
         }
     }
 
@@ -240,6 +252,7 @@ mod qemu_impl {
                 .or_default()
                 .push(PinScriptEvent {
                     at: started_at + event.offset,
+                    offset: event.offset,
                     state: event.state,
                 });
         }
@@ -292,6 +305,12 @@ mod qemu_impl {
             let event = parse_event_line(line)
                 .with_context(|| format!("cannot parse script event: '{line}'"))?;
             events.push(event);
+
+            // The sentinel event explicitly marks the end of simulated playback.
+            // Any text after it is ignored by design.
+            if event.pin == SCRIPT_END_SENTINEL_PIN {
+                break;
+            }
         }
 
         events.sort_by_key(|event| event.offset);

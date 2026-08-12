@@ -18,6 +18,18 @@ Whenever a sensor input event happens, the program remembers it for 60 seconds. 
 
 Each sensor input state is reflected in `SensorActivityState`.
 
+### 4) Alarm state changes now produce a notification stub message
+
+When the alarm input changes state after startup, `report_alarm_state_notification(alarm_state: u8)` is called.
+
+At this stage, the function only creates a text message that includes:
+
+- the current alarm state
+- the current sensor activity indicator from `get_activity_indicator()`
+- the current runtime timestamp (time since app startup)
+
+Delivery to external channels (for example email, SMS, or a BLE-connected device) is intentionally out of scope for this project stage.
+
 ## Design Notes
 
 See [DESIGN.md](DESIGN.md) for the high-level architecture, data model, behavior, and line-level code references for the GPIO abstraction, QEMU compatibility mode, and LED blink patterns.
@@ -274,6 +286,45 @@ Examples:
 - `18 s Gpio(7) LOW`
 - `20 s Gpio(3) LOW`
 
+End-of-script sentinel:
+
+- `Gpio(255)` is reserved as a virtual sentinel in `qemu_gpio_compat` mode.
+- When the parser reaches this event, script parsing stops and all later lines are ignored.
+- Recommended pattern: keep `Gpio(255)` as the final event in the script.
+
+Runtime summary logs at sentinel:
+
+- When the sentinel event is consumed, the firmware logs:
+  - `All simulated qemu gpio events have been consumed`
+- Immediately after that, the firmware logs a per-pin/per-state timeline summary based on the script event offsets, for example:
+  - `GPIO1 High: 2 sec`
+  - `GPIO1 Low: 5 sec`
+  - `GPIO3 High: 8 sec`
+  - `GPIO3 Low: 20 sec`
+  - `GPIO7 High: 12 sec, 66 sec, 81 sec`
+  - `GPIO7 Low: 18 sec, 67 sec, 82 sec`
+- Final line:
+  - `Total number of simulated GPIO event triggers: 10`
+- Notes:
+  - The sentinel pin (`GPIO255`) marks completion and is not counted in the trigger total.
+  - Alarm pin transitions are included in this summary, but are not treated as sensor activity updates.
+
+Example script with sentinel as final event:
+
+```text
+2 s Gpio(1) HIGH,
+5 s Gpio(1) LOW,
+8 s Gpio(3) HIGH,
+12 s Gpio(7) HIGH,
+18 s Gpio(7) LOW,
+20 s Gpio(3) LOW,
+66 s Gpio(7) HIGH,
+67 s Gpio(7) LOW,
+81 s Gpio(7) HIGH,
+82 s Gpio(7) LOW,
+83 s Gpio(255) HIGH,
+```
+
 Script file (comma-separated and/or one event per line):
 
 ```bash
@@ -331,6 +382,7 @@ Notes:
 - Supported units: `s`, `sec`, `second(s)`, `ms`, `millisecond(s)`.
 - GPIO states are case-insensitive (`HIGH`/`LOW` or `1`/`0`).
 - If no script is provided, simulated inputs stay LOW.
+- When `QEMU_GPIO_SCRIPT_FILE` is set, `build.rs` also tracks that file with `rerun-if-changed`, so editing the script triggers re-embed on the next build.
 - Default builds are unchanged.
 - This mode is intended for QEMU troubleshooting and is not required for hardware flashing.
 

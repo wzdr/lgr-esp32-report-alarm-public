@@ -28,6 +28,7 @@ flowchart TD
 
 - `AppState` currently tracks the last alarm port state seen by the main loop so transitions can be detected cleanly: [src/main.rs#L86-L97](src/main.rs#L86-L97).
 - `alarm_state_from_pin` converts a raw pin level into the application alarm state, honoring the `ALARM_ACTIVE_HIGH` constant: [src/main.rs#L107-L115](src/main.rs#L107-L115).
+- `APP_START_INSTANT` stores the startup `Instant` so runtime-relative timestamps can be included in alarm notification messages: [src/main.rs#L27](src/main.rs#L27), [src/main.rs#L149](src/main.rs#L149).
 
 ### Sensor activity model
 
@@ -89,6 +90,16 @@ flowchart TD
 3. The async GPIO monitor starts one worker thread per configured sensor pin and emits debounced rising/falling edge events: [src/async_gpio.rs#L35-L95](src/async_gpio.rs#L35-L95), [src/async_gpio.rs#L98-L118](src/async_gpio.rs#L98-L118).
 4. The main loop ignores sensor edges during the configured startup window, then records only high events into the 60-second sensor activity model: [src/main.rs#L185-L205](src/main.rs#L185-L205).
 5. Every 10 ms, the main loop re-samples the alarm input and, on transitions, updates the LED state and logs the current sensor activity indicator: [src/main.rs#L214-L245](src/main.rs#L214-L245).
+
+### Alarm Notification Stub
+
+- `report_alarm_state_notification(alarm_state: u8)` is called only when the alarm state changes after startup (inside the transition branch), not during initial boot state setup: [src/main.rs#L241](src/main.rs#L241), [src/main.rs#L127-L144](src/main.rs#L127-L144).
+- The function gathers the current sensor activity indicator from `get_activity_indicator()` and computes the current runtime timestamp (time since startup).
+- The current implementation creates and logs a text message containing:
+  - alarm state (`u8`) and alarm state label
+  - sensor activity indicator (`u8`, rendered as hex)
+  - runtime timestamp (`Duration` since app start)
+- Notification transport is intentionally deferred. Future implementations may route this message through email, SMS, or BLE-connected clients.
 
 ### LED blink patterns
 

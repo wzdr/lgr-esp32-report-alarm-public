@@ -8,6 +8,11 @@ fn main() {
     println!("cargo:rerun-if-env-changed=QEMU_GPIO_SCRIPT_FILE");
     println!("cargo:rerun-if-env-changed=QEMU_GPIO_SCRIPT");
 
+    // If a script file path is provided, also rerun build.rs when that file changes.
+    if let Ok(path) = env::var("QEMU_GPIO_SCRIPT_FILE") {
+        println!("cargo:rerun-if-changed={path}");
+    }
+
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
     let generated = out_dir.join("qemu_gpio_script_embedded.rs");
 

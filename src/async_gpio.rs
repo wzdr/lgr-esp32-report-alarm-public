@@ -11,6 +11,7 @@ pub struct GpioEdgeEvent {
     pub pin: u8,
     pub is_high: bool,
     pub at: Instant,
+    pub simulated_offset: Option<Duration>,
 }
 
 #[derive(Debug)]
@@ -101,6 +102,7 @@ fn next_edge_event<T: GpioInput>(
     debounce_time: Duration,
 ) -> Result<Option<GpioEdgeEvent>> {
     let next_state = input.wait_for_change()?;
+    let simulated_offset = input.take_last_simulated_offset();
     let now = Instant::now();
 
     if let Some(last) = *last_event_at {
@@ -114,5 +116,6 @@ fn next_edge_event<T: GpioInput>(
         pin: input.pin(),
         is_high: matches!(next_state, GpioState::High),
         at: now,
+        simulated_offset,
     }))
 }

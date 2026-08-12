@@ -1,6 +1,8 @@
 use std::sync::mpsc::TryRecvError;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
+#[cfg(feature = "qemu_gpio_compat")]
+use std::{collections::BTreeMap, fmt::Write};
 
 use anyhow::Result;
 mod async_gpio;
@@ -27,6 +29,7 @@ const FIRMWARE_VERSION: &str = "1.00.03";
 
 const ALARM_ACTIVE_HIGH: bool = true;
 const SIREN_AUX_MONITOR_TIME: Duration = Duration::from_millis(10);
+static APP_START_INSTANT: OnceLock<Instant> = OnceLock::new();
 
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
@@ -72,6 +75,8 @@ fn selected_led_config() -> LedConfig {
 const ASYNC_GPIO_DEBOUNCE_TIME: Duration = Duration::from_millis(30);
 const ASYNC_GPIO_STARTUP_IGNORE_TIME: Duration =
     Duration::from_millis(ASYNC_GPIO_STARTUP_IGNORE_MS);
+#[cfg(feature = "qemu_gpio_compat")]
+const QEMU_GPIO_SCRIPT_END_SENTINEL_PIN: u8 = 255;
 
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
@@ -122,9 +127,104 @@ fn alarm_state_label(alarm_state: u8) -> &'static str {
     }
 }
 
+fn async_gpio_monitor_pins() -> Vec<u8> {
+    let mut pins = ASYNC_GPIO_INPUT_PINS.to_vec();
+    #[cfg(feature = "qemu_gpio_compat")]
+    {
+        // Track alarm pin transitions in QEMU stats/log summary as well.
+        let alarm_pin = ALARM_PORT_PIN as u8;
+        if !pins.contains(&alarm_pin) {
+            pins.push(alarm_pin);
+        }
+        // Virtual pin used only by QEMU script playback to mark end-of-script.
+        pins.push(QEMU_GPIO_SCRIPT_END_SENTINEL_PIN);
+    }
+    pins
+}
+
+// The purpose of this function is to notify the client about the alarm state and sensor activity indicator.
+// Possible options for implementing this is for instance, calling an email or SMS library service or communicate with a BLE connected device which then could handle the notification.
+fn report_alarm_state_notification(alarm_state: u8) {
+    let activity_indicator = get_activity_indicator();
+    let runtime_since_start = APP_START_INSTANT
+        .get()
+        .map(|start| Instant::now().duration_since(*start))
+        .unwrap_or(Duration::from_secs(0));
+
+    let message = format!(
+        "Alarm notification: alarm_state={} ({}) sensor_activity_indicator=0x{:02X} runtime_since_start={:?}",
+        alarm_state,
+        alarm_state_label(alarm_state),
+        activity_indicator,
+        runtime_since_start
+    );
+
+    info!("{}", message);
+}
+
+#[cfg(feature = "qemu_gpio_compat")]
+#[derive(Default)]
+struct SimulatedGpioStats {
+    entries: BTreeMap<u8, PinStateTimes>,
+    total_triggers: usize,
+}
+
+#[cfg(feature = "qemu_gpio_compat")]
+#[derive(Default)]
+struct PinStateTimes {
+    high: Vec<Duration>,
+    low: Vec<Duration>,
+}
+
+#[cfg(feature = "qemu_gpio_compat")]
+impl SimulatedGpioStats {
+    fn record(&mut self, pin: u8, is_high: bool, offset: Duration) {
+        let entry = self.entries.entry(pin).or_default();
+        if is_high {
+            entry.high.push(offset);
+        } else {
+            entry.low.push(offset);
+        }
+        self.total_triggers += 1;
+    }
+
+    fn emit_summary_logs(&self) {
+        for (pin, times) in &self.entries {
+            if !times.high.is_empty() {
+                info!("GPIO{} High: {}", pin, format_offsets(&times.high));
+            }
+            if !times.low.is_empty() {
+                info!("GPIO{} Low: {}", pin, format_offsets(&times.low));
+            }
+        }
+        info!(
+            "Total number of simulated GPIO event triggers: {}",
+            self.total_triggers
+        );
+    }
+}
+
+#[cfg(feature = "qemu_gpio_compat")]
+fn format_offsets(offsets: &[Duration]) -> String {
+    let mut out = String::new();
+    for (idx, offset) in offsets.iter().enumerate() {
+        if idx > 0 {
+            out.push_str(", ");
+        }
+        let millis = offset.as_millis();
+        if millis % 1000 == 0 {
+            let _ = write!(&mut out, "{} sec", millis / 1000);
+        } else {
+            let _ = write!(&mut out, "{} ms", millis);
+        }
+    }
+    out
+}
+
 fn main() -> Result<()> {
     esp_idf_sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    let _ = APP_START_INSTANT.set(Instant::now());
     info!("App booting");
     info!("Firmware version: {}", FIRMWARE_VERSION);
 
@@ -168,7 +268,7 @@ fn main() -> Result<()> {
     init_sensor_activity_detection();
 
     let async_gpio_monitor = spawn_async_gpio_monitor(
-        ASYNC_GPIO_INPUT_PINS.to_vec(),
+        async_gpio_monitor_pins(),
         PullMode::Down,
         ASYNC_GPIO_DEBOUNCE_TIME,
     )
@@ -176,6 +276,8 @@ fn main() -> Result<()> {
     let async_monitor_started_at = Instant::now();
 
     let mut last_siren_aux_monitor = Instant::now();
+    #[cfg(feature = "qemu_gpio_compat")]
+    let mut simulated_gpio_stats = SimulatedGpioStats::default();
 
     loop {
         std::thread::sleep(Duration::from_millis(10));
@@ -199,7 +301,19 @@ fn main() -> Result<()> {
                         event.pin, event.is_high, event.at
                     );
 
-                    if event.is_high {
+                    #[cfg(feature = "qemu_gpio_compat")]
+                    if event.pin == QEMU_GPIO_SCRIPT_END_SENTINEL_PIN {
+                        info!("All simulated qemu gpio events have been consumed");
+                        simulated_gpio_stats.emit_summary_logs();
+                        continue;
+                    }
+
+                    #[cfg(feature = "qemu_gpio_compat")]
+                    if let Some(offset) = event.simulated_offset {
+                        simulated_gpio_stats.record(event.pin, event.is_high, offset);
+                    }
+
+                    if event.is_high && event.pin != ALARM_PORT_PIN as u8 {
                         set_activity_value_for_sensor(event.pin);
                     }
                 }
@@ -231,6 +345,7 @@ fn main() -> Result<()> {
                     alarm_state_label(pin_state),
                     now
                 );
+                report_alarm_state_notification(pin_state);
                 let mut led = led_state.lock().expect("LED state mutex poisoned");
                 if pin_state == 0 {
                     led.set_alarm_state(AlarmState::NoAlarm);
