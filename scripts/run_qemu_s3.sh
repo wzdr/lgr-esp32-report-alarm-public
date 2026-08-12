@@ -8,6 +8,7 @@ BIN_NAME="$(sed -n 's/^name = "\([^"]*\)"$/\1/p' "$PROJECT_ROOT/Cargo.toml" | he
 ELF_PATH="$PROJECT_ROOT/target/xtensa-esp32s3-espidf/debug/$BIN_NAME"
 FLASH_IMAGE="$PROJECT_ROOT/flash_image_s3.bin"
 CARGO_FEATURES="${CARGO_FEATURES:-}"
+QEMU_SDKCONFIG_DEFAULTS="${QEMU_SDKCONFIG_DEFAULTS:-sdkconfig.qemu.defaults}"
 MANAGED_IDF_ROOT="$PROJECT_ROOT/.embuild/espressif/esp-idf"
 MANAGED_IDF_PATH="$PROJECT_ROOT/.embuild/espressif/esp-idf/v5.2.3"
 
@@ -45,12 +46,19 @@ if [[ -d "$MANAGED_IDF_PATH" ]]; then
 fi
 
 echo "[1/3] Building sanity app for ESP32-S3"
+build_cmd=(cargo build --target xtensa-esp32s3-espidf)
+
+if [[ -f "$PROJECT_ROOT/$QEMU_SDKCONFIG_DEFAULTS" ]]; then
+  build_cmd+=(--config "env.ESP_IDF_SDKCONFIG_DEFAULTS=\"$QEMU_SDKCONFIG_DEFAULTS\"")
+  echo "Using QEMU sdkconfig defaults: $QEMU_SDKCONFIG_DEFAULTS"
+fi
+
 if [[ -n "$CARGO_FEATURES" ]]; then
   echo "Using Cargo features: $CARGO_FEATURES"
-  cargo build --target xtensa-esp32s3-espidf --features "$CARGO_FEATURES"
-else
-  cargo build --target xtensa-esp32s3-espidf
+  build_cmd+=(--features "$CARGO_FEATURES")
 fi
+
+"${build_cmd[@]}"
 
 if [[ ! -f "$ELF_PATH" ]]; then
   echo "Expected ELF not found: $ELF_PATH"

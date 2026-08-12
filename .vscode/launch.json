@@ -8,6 +8,22 @@
         "Debug: QEMU (Attach Only, ESP32-S3)"
       ],
       "stopAll": false
+    },
+    {
+      "name": "Debug: QEMU + Tail Log (ESP32-S3 + GPIO Sample)",
+      "configurations": [
+        "QEMU: Tail Log (terminal)",
+        "Debug: QEMU (Attach Only, ESP32-S3 + GPIO Sample)"
+      ],
+      "stopAll": false
+    },
+    {
+      "name": "Debug: QEMU + Tail Log (ESP32-S3 + GPIO Custom)",
+      "configurations": [
+        "QEMU: Tail Log (terminal)",
+        "Debug: QEMU (Attach Only, ESP32-S3 + GPIO Custom)"
+      ],
+      "stopAll": false
     }
   ],
   "configurations": [
@@ -29,6 +45,62 @@
       "miDebuggerServerAddress": "127.0.0.1:3334",
       "stopAtConnect": true,
       "preLaunchTask": "QEMU: Start (ESP32-S3)",
+      "hardwareBreakpoints": {
+        "require": false,
+        "limit": 10
+      },
+      "setupCommands": [
+        { "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm" },
+        { "text": "set remotetimeout 20" },
+        { "text": "set breakpoint pending on" },
+        { "text": "set breakpoint always-inserted on" },
+        { "text": "break app_main" },
+        { "text": "break lgr_esp32_report_alarm::main" },
+        { "text": "set remote kill-packet off" }
+      ],
+      "externalConsole": false,
+      "stopAtEntry": false,
+      "launchCompleteCommand": "None"
+    },
+    {
+      "type": "cppdbg",
+      "request": "launch",
+      "name": "Debug: QEMU (Attach Only, ESP32-S3 + GPIO Sample)",
+      "program": "${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/Users/macwz/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb",
+      "miDebuggerServerAddress": "127.0.0.1:3334",
+      "stopAtConnect": true,
+      "preLaunchTask": "QEMU: Start (ESP32-S3 + GPIO Script Sample)",
+      "hardwareBreakpoints": {
+        "require": false,
+        "limit": 10
+      },
+      "setupCommands": [
+        { "text": "file ${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm" },
+        { "text": "set remotetimeout 20" },
+        { "text": "set breakpoint pending on" },
+        { "text": "set breakpoint always-inserted on" },
+        { "text": "break app_main" },
+        { "text": "break lgr_esp32_report_alarm::main" },
+        { "text": "set remote kill-packet off" }
+      ],
+      "externalConsole": false,
+      "stopAtEntry": false,
+      "launchCompleteCommand": "None"
+    },
+    {
+      "type": "cppdbg",
+      "request": "launch",
+      "name": "Debug: QEMU (Attach Only, ESP32-S3 + GPIO Custom)",
+      "program": "${workspaceFolder}/target/xtensa-esp32s3-espidf/debug/lgr-esp32-report-alarm",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/Users/macwz/.espressif/tools/xtensa-esp-elf-gdb/16.3_20250913/xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb",
+      "miDebuggerServerAddress": "127.0.0.1:3334",
+      "stopAtConnect": true,
+      "preLaunchTask": "QEMU: Start (ESP32-S3 + GPIO Script Custom)",
       "hardwareBreakpoints": {
         "require": false,
         "limit": 10
