@@ -4,6 +4,17 @@
 
 `lgr-esp32-report-alarm` is part of the Let's Get Rusty (LGR) bootcamp. The ESP32 firmware monitors alarm and sensor inputs so it can report which sensors were active when an alarm activation occurs.
 
+This project uses Rust on top of ESP-IDF/FreeRTOS instead of a pure Rust bare-metal (`no_std`) stack because of
+
+- its faster development and integration cycle
+- mature vendor driver support
+- easier logging/debug tooling
+- a cleaner path to higher-level features
+
+Future higher-level features can be added such as networking, BLE, and OTA while still keeping application logic in Rust.
+
+A bare-metal `no_std` approach can offer tighter timing and lower footprint, but it generally requires more low-level platform work and a longer development/debug cycle.
+
 ## Key Points
 
 ### 1) Inputs are constantly monitored
