@@ -1,4 +1,6 @@
-# lgr-esp32-report-alarm
+# lgr-esp32-report-alarm-public
+
+# (Public mirror of private repo 'lgr-esp32-report-alarm')
 
 ## Purpose
 
